@@ -6,11 +6,23 @@ This repository packages the customized static website, CloudFormation Infrastru
 
 ## Live Deployment Status
 
-- **Code, templates, scripts, CI workflows, and local tests:** Ready and passing.
-- **Live AWS Cloud Lab deployment:** Pending AWS Cloud Lab session credentials.
-- **CloudFront URL:** Pending live deployment (`https://<distribution-id>.cloudfront.net`)
-- **S3 Website Endpoint URL:** Pending live deployment (`http://<bucket-name>.s3-website-<region>.amazonaws.com`)
-- **S3 Direct Object URL:** Pending live deployment (`https://<bucket-name>.s3.<region>.amazonaws.com/index.html`)
+- **Stack:** `udacity-static-website` in `us-east-1` (live and verified)
+- **S3 Bucket:** `frank-lawrence-cd12097-7646-static-website` (26 website objects at bucket root, static website hosting enabled, public `s3:GetObject` bucket policy)
+- **CloudFront Distribution ID:** `E1UVX006L2E371`
+- **CloudFront URL:** [https://dktgp1nhfmytp.cloudfront.net](https://dktgp1nhfmytp.cloudfront.net)
+- **S3 Website Endpoint URL:** [http://frank-lawrence-cd12097-7646-static-website.s3-website-us-east-1.amazonaws.com](http://frank-lawrence-cd12097-7646-static-website.s3-website-us-east-1.amazonaws.com)
+- **S3 Direct Object URL:** [https://frank-lawrence-cd12097-7646-static-website.s3.us-east-1.amazonaws.com/index.html](https://frank-lawrence-cd12097-7646-static-website.s3.us-east-1.amazonaws.com/index.html)
+- **Live Verification:** `12/12` checks passed (`evidence/live-verification.json`, checked `2026-12-21T04:41:47Z` — HTTP 200 across all 3 root URLs and 8 assets, HTTP 301 HTTPS redirect, CloudFront security headers present)
+
+## Verification Screenshots
+
+1. [01-s3-bucket-list.png](evidence/01-s3-bucket-list.png) — S3 buckets list showing `frank-lawrence-cd12097-7646-static-website` in `us-east-1`
+2. [02-s3-bucket-objects.png](evidence/02-s3-bucket-objects.png) — Bucket root objects (`index.html`, `post.html`, `css/`, `img/`, `js/`, `vendor/`)
+3. [03-s3-static-website-hosting.png](evidence/03-s3-static-website-hosting.png) — Static website hosting enabled with the S3 website endpoint URL
+4. [04-s3-bucket-policy.png](evidence/04-s3-bucket-policy.png) — Block public access settings and `s3:GetObject` bucket policy JSON
+5. [05-cloudfront-distribution.png](evidence/05-cloudfront-distribution.png) — CloudFront distribution `E1UVX006L2E371` (`dktgp1nhfmytp.cloudfront.net`)
+6. [06-browser-cloudfront-url.png](evidence/06-browser-cloudfront-url.png) — Live site rendered via `https://dktgp1nhfmytp.cloudfront.net` (zero 404s)
+7. [07-browser-s3-website-endpoint.png](evidence/07-browser-s3-website-endpoint.png) — Live site rendered via `http://frank-lawrence-cd12097-7646-static-website.s3-website-us-east-1.amazonaws.com/` (zero 404s)
 
 ## Architecture
 
@@ -44,14 +56,21 @@ flowchart LR
 
 ```text
 .
-├── ci/github-workflows/
+├── .github/workflows/
 │   ├── ci.yml                         # SHA-pinned tests, bash -n, and zero-secret scan
 │   └── deploy-aws.yml                 # Manual OIDC CloudFormation deploy workflow
 ├── docs/
 │   ├── aws-console-walkthrough.md     # Exact console steps & 403 troubleshooting
 │   └── starter-README.txt             # Original Udacity starter README
 ├── evidence/
-│   └── README.md                      # Required rubric screenshot checklist
+│   ├── README.md                      # Required rubric screenshot checklist
+│   ├── 01-s3-bucket-list.png
+│   ├── 02-s3-bucket-objects.png
+│   ├── 03-s3-static-website-hosting.png
+│   ├── 04-s3-bucket-policy.png
+│   ├── 05-cloudfront-distribution.png
+│   ├── 06-browser-cloudfront-url.png
+│   └── 07-browser-s3-website-endpoint.png
 ├── infra/
 │   ├── cloudformation/
 │   │   ├── static-website.yaml        # Primary Udacity rubric template
@@ -87,12 +106,12 @@ flowchart LR
 
 | Rubric Criterion | Repository Artifact | Verification |
 | --- | --- | --- |
-| Create S3 bucket visible in AWS Console | `infra/cloudformation/static-website.yaml` (`WebsiteBucket`) | Screenshot `01-s3-bucket-list.png` |
-| Upload all website files to S3 bucket | `website/` + `scripts/deploy.sh` | Screenshot `02-s3-bucket-objects.png` |
-| Enable static website hosting | `WebsiteConfiguration` (`index.html` / `index.html`) | Screenshot `03-s3-static-website-hosting.png` |
-| Allow public access + IAM bucket policy | `PublicAccessBlockConfiguration` + `WebsiteBucketPolicy` + `infra/policies/bucket-policy.json` | Screenshot `04-s3-bucket-policy.png` |
-| Distribute website via CloudFront | `WebsiteDistribution` pointing at S3 website endpoint hostname | Screenshot `05-cloudfront-distribution.png` |
-| Public web browser access (CloudFront + S3 website URLs) | `scripts/verify_live.py` | Screenshots `06-browser-cloudfront-url.png`, `07-browser-s3-website-endpoint.png` |
+| Create S3 bucket visible in AWS Console | `infra/cloudformation/static-website.yaml` (`WebsiteBucket`) | [01-s3-bucket-list.png](evidence/01-s3-bucket-list.png) |
+| Upload all website files to S3 bucket | `website/` + `scripts/deploy.sh` | [02-s3-bucket-objects.png](evidence/02-s3-bucket-objects.png) |
+| Enable static website hosting | `WebsiteConfiguration` (`index.html` / `index.html`) | [03-s3-static-website-hosting.png](evidence/03-s3-static-website-hosting.png) |
+| Allow public access + IAM bucket policy | `PublicAccessBlockConfiguration` + `WebsiteBucketPolicy` + `infra/policies/bucket-policy.json` | [04-s3-bucket-policy.png](evidence/04-s3-bucket-policy.png) |
+| Distribute website via CloudFront | `WebsiteDistribution` pointing at S3 website endpoint hostname | [05-cloudfront-distribution.png](evidence/05-cloudfront-distribution.png) |
+| Public web browser access (CloudFront + S3 website URLs) | `scripts/verify_live.py` | [06-browser-cloudfront-url.png](evidence/06-browser-cloudfront-url.png), [07-browser-s3-website-endpoint.png](evidence/07-browser-s3-website-endpoint.png) |
 | Stand-out suggestion: customize site copy | `website/index.html`, `website/post.html` | Checked by `tests/test_website.py` |
 
 To swap the hero image with a personal photo before deploying, replace `website/img/van-336606_1280.jpg` (or update the `background-image` URL in both HTML files) and re-run `python3 -m unittest discover -s tests -v`.
@@ -144,16 +163,8 @@ Option B — **AWS Management Console:** follow [docs/aws-console-walkthrough.md
 
 ## CI/CD & GitHub Actions OIDC
 
-- `ci/github-workflows/ci.yml` runs on every push and pull request to `main` with read-only permissions and SHA-pinned actions.
-- `ci/github-workflows/deploy-aws.yml` triggers manually via `workflow_dispatch` using short-lived OIDC federation (`id-token: write` scoped to the deploy job only) and `infra/policies/github-oidc-trust-policy.json`. Zero static AWS keys are stored in GitHub Secrets.
-- To activate the workflows in GitHub Actions (requires the `workflow` OAuth scope on your GitHub CLI token):
-
-```bash
-gh auth refresh -h github.com -s workflow
-mkdir -p .github && git mv ci/github-workflows .github/workflows
-git commit -m "ci: activate GitHub Actions workflows"
-git push
-```
+- `.github/workflows/ci.yml` runs on every push and pull request to `main` with read-only permissions and SHA-pinned actions.
+- `.github/workflows/deploy-aws.yml` triggers manually via `workflow_dispatch` using short-lived OIDC federation (`id-token: write` scoped to the deploy job only) and `infra/policies/github-oidc-trust-policy.json`. Zero static AWS keys are stored in GitHub Secrets.
 
 ## Works Cited
 
