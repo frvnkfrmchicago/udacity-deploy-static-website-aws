@@ -1,0 +1,37 @@
+# Local ask checklist and internal scratch notes
+00-ASKS.md
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+aws-credentials*
+.aws/
+
+# Cloud / runtime artifacts
+evidence/*.json
+!evidence/README.md
+tmp/
+out/
+dist/
+build/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS / Editor
+.DS_Store
+__MACOSX/
+._*
+Thumbs.db
+.vscode/
+.idea/

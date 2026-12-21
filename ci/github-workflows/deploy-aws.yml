@@ -1,0 +1,60 @@
+name: Deploy Static Website to AWS
+
+on:
+  workflow_dispatch:
+    inputs:
+      bucket_name:
+        description: Globally unique S3 bucket name
+        required: true
+        type: string
+      stack_name:
+        description: CloudFormation stack name
+        required: true
+        default: udacity-static-website
+        type: string
+      aws_region:
+        description: AWS deployment region
+        required: true
+        default: us-east-1
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy via OIDC and CloudFormation
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    environment: aws-lab
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run unit tests before deploy
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Run zero-secret scan
+        run: python3 scripts/secret_scan.py
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ inputs.aws_region }}
+
+      - name: Deploy CloudFormation stack and website assets
+        env:
+          BUCKET_NAME: ${{ inputs.bucket_name }}
+          STACK_NAME: ${{ inputs.stack_name }}
+          AWS_REGION: ${{ inputs.aws_region }}
+        run: ./scripts/deploy.sh --bucket "$BUCKET_NAME" --stack "$STACK_NAME" --region "$AWS_REGION"

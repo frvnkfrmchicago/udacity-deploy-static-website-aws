@@ -1,0 +1,152 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Udacity Cloud DevOps Engineer (nd9991) Course cd12097 - Deploy Static Website
+  on AWS. Provisions a public S3 static website hosting bucket (ACL-locked,
+  least-privilege s3:GetObject bucket policy) fronted by an Amazon CloudFront
+  distribution using the S3 static website endpoint as a custom HTTP origin.
+
+Parameters:
+  BucketName:
+    Type: String
+    Description: Globally unique S3 bucket name (3-63 lowercase letters, digits, hyphens, or dots).
+    AllowedPattern: "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"
+    ConstraintDescription: Must be 3-63 characters, lowercase alphanumeric, hyphens, or periods, starting and ending with a letter or digit.
+
+  IndexDocument:
+    Type: String
+    Default: index.html
+    Description: Default index document for the static website.
+    AllowedPattern: "^[a-zA-Z0-9._-]+$"
+
+  ErrorDocument:
+    Type: String
+    Default: index.html
+    Description: Custom error document returned for missing paths on the S3 website endpoint.
+    AllowedPattern: "^[a-zA-Z0-9._-]+$"
+
+  PriceClass:
+    Type: String
+    Default: PriceClass_100
+    AllowedValues:
+      - PriceClass_100
+      - PriceClass_200
+      - PriceClass_All
+    Description: CloudFront price class (PriceClass_100 covers North America and Europe at lowest cost).
+
+Resources:
+  WebsiteBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Ref BucketName
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      WebsiteConfiguration:
+        IndexDocument: !Ref IndexDocument
+        ErrorDocument: !Ref ErrorDocument
+      Tags:
+        - Key: Project
+          Value: udacity-deploy-static-website-aws
+        - Key: Course
+          Value: cd12097
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  WebsiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    DependsOn: WebsiteBucket
+    Properties:
+      Bucket: !Ref WebsiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PublicReadGetObject
+            Effect: Allow
+            Principal: "*"
+            Action:
+              - s3:GetObject
+            Resource:
+              - !Sub "${WebsiteBucket.Arn}/*"
+
+  WebsiteDistribution:
+    Type: AWS::CloudFront::Distribution
+    DependsOn: WebsiteBucketPolicy
+    Properties:
+      DistributionConfig:
+        Comment: !Sub "Static website CDN for ${BucketName}"
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: !Ref PriceClass
+        DefaultRootObject: !Ref IndexDocument
+        Origins:
+          - Id: S3WebsiteEndpointOrigin
+            # Strips protocol and any trailing slash safely across dash and dot region formats.
+            DomainName: !Select [2, !Split ["/", !GetAtt WebsiteBucket.WebsiteURL]]
+            CustomOriginConfig:
+              HTTPPort: 80
+              HTTPSPort: 443
+              OriginProtocolPolicy: http-only
+              OriginSSLProtocols:
+                - TLSv1.2
+            OriginShield:
+              Enabled: false
+        DefaultCacheBehavior:
+          TargetOriginId: S3WebsiteEndpointOrigin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: true
+          # AWS managed cache policy: CachingOptimized
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          # AWS managed response headers policy: SecurityHeadersPolicy
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+      Tags:
+        - Key: Project
+          Value: udacity-deploy-static-website-aws
+        - Key: Course
+          Value: cd12097
+        - Key: ManagedBy
+          Value: CloudFormation
+
+Outputs:
+  BucketName:
+    Description: Name of the S3 static website bucket.
+    Value: !Ref WebsiteBucket
+
+  S3WebsiteEndpointURL:
+    Description: Public HTTP S3 static website hosting endpoint URL.
+    Value: !GetAtt WebsiteBucket.WebsiteURL
+
+  S3ObjectURL:
+    Description: Direct HTTPS S3 object URL for the index document.
+    Value: !Sub "https://${WebsiteBucket.RegionalDomainName}/${IndexDocument}"
+
+  CloudFrontDistributionId:
+    Description: CloudFront distribution ID used for cache invalidation.
+    Value: !Ref WebsiteDistribution
+
+  CloudFrontDomainName:
+    Description: Bare CloudFront distribution domain name.
+    Value: !GetAtt WebsiteDistribution.DomainName
+
+  CloudFrontURL:
+    Description: Public HTTPS CloudFront URL for the website.
+    Value: !Sub "https://${WebsiteDistribution.DomainName}"
